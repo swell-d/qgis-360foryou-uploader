@@ -35,13 +35,34 @@ OCTET_STREAM = 'application/octet-stream'
 
 # Base extension whitelist of a default deployment; the authoritative list for a
 # concrete server arrives in the body of a 415 extension_not_allowed response.
+# The file picker filters on this list before anything is sent, so an extension missing
+# here can never reach the server - tests/test_qgis_plugin_api_client.py guards the drift.
 BASE_ALLOWED_EXTENSIONS = [
-    '7z', 'csv', 'dat', 'db', 'e57', 'exr', 'frag', 'glb', 'gpx', 'ifc',
-    'jpeg', 'jpg', 'json', 'kml', 'kmz', 'ksplat', 'las', 'laz', 'lgs',
-    'lgsx', 'mp4', 'mtl', 'obj', 'opt', 'out', 'pdf', 'ply', 'png', 'pts',
-    'ptx', 'rad', 'rar', 'rmx', 'sog', 'splat', 'spz', 'stl', 'tif', 'tiff',
-    'txt', 'xyz', 'zip',
+    '7z', 'cpg', 'csv', 'dat', 'db', 'dbf', 'dng', 'dxf', 'e57', 'exr',
+    'frag', 'geojson', 'glb', 'gpkg', 'gpx', 'ifc', 'insp', 'jpeg', 'jpg',
+    'json', 'kml', 'kmz', 'ksplat', 'las', 'laz', 'lgs', 'lgsx', 'mp4',
+    'mtl', 'obj', 'opt', 'out', 'pdf', 'ply', 'png', 'prj', 'pts', 'ptx',
+    'rad', 'rar', 'rmx', 'shp', 'shx', 'sog', 'splat', 'spz', 'stl', 'tif',
+    'tiff', 'txt', 'xyz', 'zip',
 ]
+
+# A Shapefile is a set of files, not one file: OGR cannot open a lone .shp, and the
+# .prj next to it is what tells the server which CRS the drawing is in.
+SHAPEFILE_COMPANIONS = ['shx', 'dbf', 'prj', 'cpg']
+
+
+def companion_files(path):
+    """Existing sidecar files that have to travel with `path` to be readable."""
+    stem, ext = os.path.splitext(path)
+    if ext.lower() != '.shp':
+        return []
+    found = []
+    for companion in SHAPEFILE_COMPANIONS:
+        for candidate in ('%s.%s' % (stem, companion), '%s.%s' % (stem, companion.upper())):
+            if os.path.isfile(candidate):
+                found.append(candidate)
+                break
+    return found
 
 
 class Response:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
+import os
 import sys
 
 import pytest
@@ -244,3 +245,15 @@ def test_user_messages():
         'extension_not_allowed', 415, payload={'extension': 'exe', 'allowed': ['jpg']}))
     assert 'exe' in msg and 'jpg' in msg
     assert 'later' in ac.user_message_for(ac.RateLimited('rate_limited', 429))
+
+
+def test_companion_files_collects_shapefile_sidecars(tmp_path):
+    for name in ('roads.shp', 'roads.shx', 'roads.dbf', 'roads.prj', 'other.dbf'):
+        (tmp_path / name).write_bytes(b'')
+    found = ac.companion_files(str(tmp_path / 'roads.shp'))
+    assert sorted(os.path.basename(p) for p in found) == ['roads.dbf', 'roads.prj', 'roads.shx']
+
+
+def test_companion_files_ignores_other_formats(tmp_path):
+    (tmp_path / 'plan.dxf').write_bytes(b'')
+    assert ac.companion_files(str(tmp_path / 'plan.dxf')) == []

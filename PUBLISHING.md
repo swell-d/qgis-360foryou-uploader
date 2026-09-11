@@ -50,26 +50,34 @@ project to the production server with a real API key.
    They check that the metadata links work, the repo is public, and the plugin
    installs and starts without crashing. Answer reviewer feedback in the
    plugin's page/ticket — unanswered remarks stall the approval.
-4. `experimental=True` keeps expectations low for 0.x releases; users only see
-   the plugin after enabling *Show also experimental plugins* in the plugin
-   manager settings. The flag is read from the metadata of each uploaded
-   version, so promoting to stable is just `experimental=False` plus a version
-   bump in a new upload (done in 1.0.0). Note that users who installed an
-   experimental version keep getting updates only while that setting stays on.
+4. The plugin is stable since 1.0.0 (`experimental=False` in the metadata), so
+   it is listed in the plugin manager without any extra setting. The flag is
+   read from the metadata of each uploaded version — keep it `False` in every
+   new upload.
 
 ## 4. Releasing an update
 
-Versions of an already-approved plugin publish immediately, without re-review:
+**Every version waits for manual approval** — including updates to a plugin
+that is already approved. The plugins website v4.0.0 (released 13 July 2026)
+dropped the old "previous version was approved, so the next one publishes
+immediately" behaviour, on the principle that it trusts people, not plugins:
+<https://plugins.qgis.org/docs/approval>. Fast-track publishing now requires
+the uploader to hold the `can_approve` permission *and* to tick *Publish
+immediately after security scan passes*; we hold no such permission, so expect
+the normal review queue (daily except weekends) on every release. Until a
+version is approved it stays invisible to everyone but its owners — the public
+plugin page keeps showing the previous version.
 
 1. Bump `version=` and extend `changelog=` in
    `uploader_360foryou/metadata.txt`; commit and tag in the public repo.
 2. `python scripts/package.py`
 3. plugins.qgis.org → *My plugins* → 360ForYou Uploader → *Add version* →
    upload the new zip.
+4. Wait for the approval mail; answer any reviewer remark on the plugin page.
 
 Optional later: automate step 2–3 from CI with
-[qgis-plugin-ci](https://github.com/opengisch/qgis-plugin-ci) (reads
-metadata.txt, uploads via the plugins.qgis.org API with OSGeo credentials).
+[qgis-plugin-ci](https://github.com/qgis/qgis-plugin-ci) (reads metadata.txt,
+uploads via the plugins.qgis.org API with OSGeo credentials).
 
 ## 5. Support expectations
 

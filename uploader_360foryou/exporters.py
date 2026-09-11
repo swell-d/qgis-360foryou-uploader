@@ -18,7 +18,9 @@ Server-side behaviors this module guards against:
   - float/single-band rasters would tile poorly, so anything that is not
     already an RGB(A) Byte GeoTIFF file is exported as a rendered RGBA
     GeoTIFF (WYSIWYG — what the QGIS renderer shows);
-  - the server accepts only KML/KMZ for vectors.
+  - map layers are exported as KML because that is the one vector format the server
+    puts BOTH on the 2D project map and into the 3D point-cloud viewer; DXF, Shapefile,
+    GeoPackage and GeoJSON are accepted as files but only show up in the 3D viewer.
 """
 import os
 from dataclasses import dataclass

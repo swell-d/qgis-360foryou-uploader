@@ -42,7 +42,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from . import exporters, plugin_settings
-from .api_client import ApiClient, normalize_server_url, user_message_for
+from .api_client import ApiClient, companion_files, normalize_server_url, user_message_for
 from .transport_qgis import QgisBlockingTransport, feedback_sleep
 from .upload_task import UploadTask
 
@@ -235,9 +235,15 @@ class UploadDialog(QDialog):
             if ext not in allowed:
                 rejected.append(os.path.basename(path))
                 continue
-            if path not in existing:
-                self.files_list.addItem(path)
-                existing.add(path)
+            # picking the .shp of a Shapefile brings its sidecars along, otherwise the
+            # server receives a file it cannot open
+            for candidate in [path] + companion_files(path):
+                if candidate in existing:
+                    continue
+                if os.path.splitext(candidate)[1].lower().lstrip('.') not in allowed:
+                    continue
+                self.files_list.addItem(candidate)
+                existing.add(candidate)
         if rejected:
             QMessageBox.warning(self, BAR_TITLE, self.tr(
                 'These files were skipped — the server does not accept their type:')
