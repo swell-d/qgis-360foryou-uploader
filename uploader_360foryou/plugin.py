@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Plugin entry object: toolbar button, menu entry, and the registry that
-keeps background tasks / pollers alive between dialogs."""
+"""Plugin entry object: toolbar buttons, menu entries, the registry that
+keeps background tasks / pollers alive between dialogs, and the key for the
+layers of private projects."""
 import os
 
+from qgis.core import QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QCoreApplication
 
 try:  # QAction lives in QtGui on Qt6; the qgis.PyQt shim provides it there on Qt5 too
@@ -20,6 +22,8 @@ class UploaderPlugin:
     def __init__(self, iface):
         self.iface = iface
         self.action = None
+        self.add_action = None
+        self._key_preprocessor = None
         self._tasks = []    # Python refs — QgsTask wrappers must not be GC'd mid-run
         self._pollers = []
 
@@ -42,7 +46,23 @@ class UploaderPlugin:
         self.iface.addToolBarIcon(self.action)
         self.iface.addPluginToMenu(MENU_TITLE, self.action)
 
+        add_icon = QIcon(os.path.join(PLUGIN_DIR, 'icon_add.png'))
+        self.add_action = QAction(add_icon, self.tr('Add a 360ForYou project to the map...'),
+                                  self.iface.mainWindow())
+        self.add_action.setToolTip(self.tr('Add the point cloud and map layers of one of your '
+                                           '360ForYou projects to the map'))
+        self.add_action.triggered.connect(self.run_add)
+        self.iface.addToolBarIcon(self.add_action)
+        self.iface.addPluginToMenu(MENU_TITLE, self.add_action)
+
+        # Here, not on the button: a saved QGIS project with such layers opens at start-up too
+        from .project_layers import add_api_key
+        self._key_preprocessor = QgsNetworkAccessManager.setRequestPreprocessor(add_api_key)
+
     def unload(self):
+        if self._key_preprocessor is not None:
+            QgsNetworkAccessManager.removeRequestPreprocessor(self._key_preprocessor)
+            self._key_preprocessor = None
         for poller in self._pollers:
             try:
                 poller.stop()
@@ -50,14 +70,21 @@ class UploaderPlugin:
                 pass  # underlying C++ object already gone
         self._pollers = []
         self._tasks = []
-        if self.action is not None:
-            self.iface.removePluginMenu(MENU_TITLE, self.action)
-            self.iface.removeToolBarIcon(self.action)
-            self.action = None
+        for action in (self.action, self.add_action):
+            if action is not None:
+                self.iface.removePluginMenu(MENU_TITLE, action)
+                self.iface.removeToolBarIcon(action)
+        self.action = None
+        self.add_action = None
 
     def run(self):
         from .main_dialog import UploadDialog
         dialog = UploadDialog(self.iface, self)
+        dialog.exec()
+
+    def run_add(self):
+        from .add_dialog import AddProjectDialog
+        dialog = AddProjectDialog(self.iface, self)
         dialog.exec()
 
     # ------------------------------------------------------------------------

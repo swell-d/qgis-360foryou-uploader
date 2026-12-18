@@ -2,7 +2,7 @@
 
 QGIS plugin (package `uploader_360foryou/`) that uploads QGIS layers and files
 to a 360ForYou server through the public API v1 (`<server>/api-guide`,
-Swagger at `<server>/api/v1/docs/`). This folder is self-contained and is the
+reference at `<server>/api/v1/docs/`). This folder is self-contained and is the
 future public source repository (a public repo is required by plugins.qgis.org
 — see PUBLISHING.md).
 
@@ -11,10 +11,14 @@ future public source repository (a public repo is required by plugins.qgis.org
 ```
 uploader_360foryou/     the plugin package (this is what gets zipped)
   __init__.py           classFactory
-  plugin.py             toolbar/menu action, task/poller registry
+  plugin.py             toolbar/menu actions, task/poller registry
   main_dialog.py        upload dialog, completion messages, status poller
+  add_dialog.py         "Add a project to the map" dialog
+  server_box.py         the Server section both dialogs share (URL, key, test)
   upload_task.py        QgsTask: export -> chunked upload -> create project
   exporters.py          layer assessment + export jobs (raster/vector/point cloud)
+  project_layers.py     a project's cloud and map layers put on the map
+  project_sources.py    their addresses and CRS from the API answers (no qgis imports)
   api_client.py         pure-stdlib API client (no qgis imports, unit-testable)
   transport_qgis.py     QgsBlockingNetworkRequest transport (proxy/SSL-aware)
   naming.py             ASCII-safe remote filenames
@@ -37,6 +41,12 @@ Architecture notes:
   `QgsRasterPipe` with cloned provider+renderer for rasters). The worker
   thread (`UploadTask.run`) only runs file writers and HTTP — the same
   pattern as QGIS core's own writer tasks.
+- "Add to map" makes ordinary QGIS layers (EPT/COPC point clouds, WMTS) that
+  QGIS streams itself. The files of a private project are read through the API:
+  `project_layers.add_api_key`, set with
+  `QgsNetworkAccessManager.setRequestPreprocessor` in `initGui`, adds the saved
+  key to QGIS's requests for `<server>/api/v1/projects/`, so the layers keep a
+  bare address and the key stays out of saved QGIS projects.
 - Qt5/Qt6 compatible: `qgis.PyQt` imports and fully-qualified enums only.
 
 ## Tests

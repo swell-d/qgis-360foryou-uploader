@@ -233,6 +233,16 @@ def test_create_project_with_crs():
     assert payload['privacy_mode'] == 2
 
 
+def test_project_clouds_and_map_layers():
+    c, t, _ = client([jr(200, {'clouds': [], 'merged': [], 'saved_views': []}),
+                      jr(200, {'geotiff': [], 'kml': [], 'layer_kinds': []})])
+    assert c.project_clouds('Xy9Zw8Vu')['merged'] == []
+    assert c.project_map_layers('Xy9Zw8Vu')['geotiff'] == []
+    assert [(x['method'], x['url']) for x in t.calls] == [
+        ('GET', 'https://example.com/api/v1/projects/Xy9Zw8Vu/clouds'),
+        ('GET', 'https://example.com/api/v1/projects/Xy9Zw8Vu/geotiff-settings')]
+
+
 def test_delete_session_swallows_errors():
     c, _, _ = client([jr(500)] * 10, max_retries=1)
     c.delete_session('Ab12Cd34')  # must not raise

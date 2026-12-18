@@ -21,6 +21,8 @@ Protocol (see <server>/api-guide):
     DELETE /uploads/<id>              idempotent
     POST /projects                    {"upload_id", "title", "privacy_mode", ...}
     GET  /projects and /projects/<name>
+    GET  /projects/<name>/clouds      -> {"clouds", "merged", ...}
+    GET  /projects/<name>/geotiff-settings -> {"geotiff": [...], ...}
 """
 import json
 import os
@@ -39,11 +41,11 @@ OCTET_STREAM = 'application/octet-stream'
 # here can never reach the server - tests/test_qgis_plugin_api_client.py guards the drift.
 BASE_ALLOWED_EXTENSIONS = [
     '7z', 'cpg', 'csv', 'dat', 'db', 'dbf', 'dng', 'dxf', 'e57', 'exr',
-    'frag', 'geojson', 'glb', 'gpkg', 'gpx', 'ifc', 'insp', 'jpeg', 'jpg',
+    'frag', 'geojson', 'glb', 'gpkg', 'gpx', 'ifc', 'iges', 'igs', 'insp', 'jpeg', 'jpg',
     'json', 'kml', 'kmz', 'ksplat', 'las', 'laz', 'lgs', 'lgsx', 'mp4',
-    'mtl', 'obj', 'opt', 'out', 'pdf', 'ply', 'png', 'prj', 'pts', 'ptx',
-    'rad', 'rar', 'rmx', 'shp', 'shx', 'sog', 'splat', 'spz', 'stl', 'tif',
-    'tiff', 'txt', 'xyz', 'zip',
+    'mtl', 'nwc', 'nwd', 'obj', 'opt', 'out', 'pdf', 'ply', 'png', 'prj', 'pts', 'ptx',
+    'rad', 'rar', 'rmx', 'shp', 'shx', 'sog', 'splat', 'spz', 'step', 'stl', 'stp', 'stpz',
+    'tif', 'tiff', 'txt', 'xyz', 'zip',
 ]
 
 # A Shapefile is a set of files, not one file: OGR cannot open a lone .shp, and the
@@ -215,9 +217,6 @@ class ApiClient:
     def project_page_url(self, name):
         return '%s/projects/%s' % (self.server_url, name)
 
-    def api_keys_page_url(self):
-        return self.server_url + '/profile#api-keys'
-
     def _request(self, method, path, headers=None, body=None, ok=(200,),
                  retry_status=(), retry_429=True):
         """One HTTP request with exponential backoff on network errors and 5xx
@@ -362,14 +361,19 @@ class ApiClient:
                              body=json.dumps(payload).encode('utf-8'))
         return resp.json()
 
-    def get_project(self, name):
-        """GET /projects/<name> -> {'name','status',...}; status 100 == ready."""
-        resp = self._request('GET', '/projects/%s' % urllib.parse.quote(str(name)))
+    def list_projects(self):
+        """GET /projects -> {'projects': [...]}, your projects, the newest first; also 'Test connection'."""
+        resp = self._request('GET', '/projects')
         return resp.json()
 
-    def list_projects(self):
-        """GET /projects — cheapest authenticated call; used for 'Test connection'."""
-        resp = self._request('GET', '/projects')
+    def project_clouds(self, name):
+        """GET /projects/<name>/clouds -> {'clouds': [...], 'merged': [...], 'saved_views': [...]}"""
+        resp = self._request('GET', '/projects/%s/clouds' % name)
+        return resp.json()
+
+    def project_map_layers(self, name):
+        """GET /projects/<name>/geotiff-settings -> {'geotiff': [...], 'kml': [...], 'layer_kinds': [...]}"""
+        resp = self._request('GET', '/projects/%s/geotiff-settings' % name)
         return resp.json()
 
 
